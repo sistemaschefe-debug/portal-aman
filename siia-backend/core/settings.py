@@ -149,6 +149,11 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:5176",
 ]
 
+CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if os.getenv("CSRF_TRUSTED_ORIGINS") else []
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+
 CORS_ALLOW_CREDENTIALS = True
 
 # Allow header-based token auth from frontend requests.

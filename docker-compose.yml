@@ -7,43 +7,41 @@ services:
     container_name: siia-backend
     restart: unless-stopped
     environment:
-      # Django
       DEBUG: ${DEBUG:-False}
-      SECRET_KEY: ${SECRET_KEY:-change-me}
+      SECRET_KEY: ${SECRET_KEY}
       SIIA_ENV: ${SIIA_ENV:-prod}
-      
-      # PostgreSQL
+
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_HOST: ${POSTGRES_HOST}
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
       POSTGRES_SEARCH_PATH: ${POSTGRES_SEARCH_PATH:-reabilita,siagg,public}
-      
-      # LDAP (opcional)
+
       USE_LDAP_AUTH: ${USE_LDAP_AUTH:-false}
-      
-      # CMS: whitelist de hosts permitidos
+
       CMS_ALLOWED_NEXTCLOUD_HOSTS: ${CMS_ALLOWED_NEXTCLOUD_HOSTS:-}
       CMS_ALLOWED_LEGACY_HOSTS: ${CMS_ALLOWED_LEGACY_HOSTS:-}
       CMS_ALLOWED_EXTERNAL_HOSTS: ${CMS_ALLOWED_EXTERNAL_HOSTS:-}
-    
+
     volumes:
       - siia_media:/app/media
       - siia_static:/app/staticfiles
-    
+
     networks:
       - siia_net
-    
-    # Health check: verifica se Django está respondendo
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/admin/login/"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 60s
 
-  # ── Frontend React + Vite ─────────────────────────────────────────────────
+    labels:
+      - "traefik.enable=false"
+
+  # ── Frontend React + Vite (nginx) ─────────────────────────────────────────
   siia-frontend:
     build:
       context: ./siia-frontend
@@ -53,28 +51,68 @@ services:
     depends_on:
       siia-backend:
         condition: service_healthy
+    ports:
+      - "${SIIA_FRONTEND_PORT:-80}:80"
     networks:
       - siia_net
-    
-    # Health check: verifica se frontend está respondendo
+      - traefik
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 20s
+      start_period: 30s
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.siia.rule=Host(`${SIIA_HOST}`)"
+      - "traefik.http.routers.siia.entrypoints=websecure"
+      - "traefik.http.routers.siia.tls.certresolver=letsencrypt"
+      - "traefik.http.services.siia.loadbalancer.server.port=80"
+
+  # ── CadFuncional Frontend (opcional) ──────────────────────────────────────
+  siia-cadfuncional-frontend:
+    build:
+      context: ./siia-frontend/src/modules/cadfuncional
+      dockerfile: Dockerfile
+    container_name: siia-cadfuncional-frontend
+    restart: unless-stopped
+    profiles:
+      - cadfuncional
+    depends_on:
+      siia-backend:
+        condition: service_healthy
+    ports:
+      - "${CADFUNCIONAL_PORT:-81}:80"
+    networks:
+      - siia_net
+      - traefik
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cadfuncional.rule=Host(`${CADFUNCIONAL_HOST:-cadfuncional.localhost}`)"
+      - "traefik.http.routers.cadfuncional.entrypoints=websecure"
+      - "traefik.http.routers.cadfuncional.tls.certresolver=letsencrypt"
+      - "traefik.http.services.cadfuncional.loadbalancer.server.port=80"
 
 volumes:
-  # Media: upload de arquivos (persistente)
   siia_media:
     driver: local
-  
-  # Static: arquivos estáticos do Django (persistente)
   siia_static:
     driver: local
 
 networks:
-  # Rede bridge para comunicação intra-container
   siia_net:
     driver: bridge
     name: siia_net
+  traefik:
+    name: traefik
+    external: true

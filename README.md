@@ -1,102 +1,95 @@
 # SIIA 2.0
 
-## Fluxo de Branches
+Sistema Integrado de Informações do Aman.
 
-- Branch principal de integracao: `main`.
-- Propagacao para `master`: somente em lote controlado, via PR/merge de sincronizacao.
-- Evitar commits diretos paralelos em `main` e `master`.
+## Arquitetura
 
-Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para o fluxo completo.
+```
+┌─────────────┐    ┌──────────────────────────────────────┐
+│   Traefik   │    │            VM50 (Apps)                │
+│   (VM40)    │───▶│                                      │
+│  proxy +    │    │  siia-frontend (nginx)   :80         │
+│   SSL       │    │    └─ /api/* ──▶ siia-backend :8000  │
+│             │    │    └─ /admin/*──▶ siia-backend :8000  │
+│             │    │    └─ /static/*─▶ siia-backend :8000  │
+│             │    │    └─ /media/*──▶ siia-backend :8000  │
+│             │    │                                      │
+│             │    │  siia-cadfuncional-frontend :81      │
+│             │    └──────────────────────────────────────┘
+│             │                   │
+│             │    ┌──────────────▼───────────────────────┐
+│             │    │         VM45 (Database)              │
+│             │    │  PostgreSQL: siia                    │
+│             │    └──────────────────────────────────────┘
+└─────────────┘
+```
 
-Contexto do Projeto: > Estou modernizando o ecossistema SIIA (legado PHP) para um portal de micro-apps usando Django (backend) e React (frontend). O banco de dados é PostgreSQL e a autenticação será via LDAP.
+## Deploy via Portainer Stack
 
-Tarefa: > Crie a estrutura inicial da Página Pública do Portal e o Dashboard de Aplicativos.
+### Pré-requisitos
 
-Requisitos Técnicos:
+- Portainer (VM40) com acesso ao Docker da VM50
+- Rede `traefik` criada no Docker (gerenciada pelo Traefik)
+- PostgreSQL acessível a partir da VM50 (VM45)
 
-Página Pública (CMS-driven):
+### 1. Configurar variáveis de ambiente
 
-Deve seguir rigorosamente o padrão DSGov (gov.br).
+Use o arquivo `stack.env.example` como referência para preencher as variáveis no Portainer:
 
-Componentes necessários: Cabeçalho (com botão "Entrar"), Menu de Navegação, Carrossel de Notícias, Seção de Cards para links rápidos e Rodapé.
+| Variável | Descrição | Exemplo |
+|----------|-----------|---------|
+| `POSTGRES_HOST` | IP do PostgreSQL | `10.0.0.45` |
+| `POSTGRES_DB` | Nome do banco | `siia` |
+| `POSTGRES_USER` | Usuário do banco | `siia` |
+| `POSTGRES_PASSWORD` | Senha do banco | — |
+| `SECRET_KEY` | Chave secreta Django | gere com `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"` |
+| `SIIA_FRONTEND_PORT` | Porta do frontend (IP direto) | `80` |
+| `SIIA_HOST` | Domínio (futuro, para Traefik) | `siia.exemplo.br` |
 
-Os dados desta página (textos, cores, logos, menus) devem vir de uma API do Django (App CMS).
+### 2. Criar a stack
 
-Backend (App CMS):
+1. Acesse o Portainer → **Stacks** → **Add Stack**
+2. Nome: `siia2.0`
+3. Escolha **Git** (URL do repositório) ou cole o `docker-compose.yml` no **Web Editor**
+4. Em **Environment variables**, adicione os valores do passo anterior
+5. Clique em **Deploy the stack**
 
-Crie modelos Django para: Artigo (notícias), Menu (hierárquico), ConfiguracaoPortal (logo, cores, links de diretórios Nextcloud) e CardInformativo.
+### 3. Acessar
 
-O campo de link dos menus/cards deve suportar URLs externas para pastas do Nextcloud.
+| Serviço | URL |
+|---------|-----|
+| Frontend (SPA) | `http://<IP-VM50>/` |
+| Admin Django | `http://<IP-VM50>/admin/` |
+| API | `http://<IP-VM50>/api/` |
+| CadFuncional | `http://<IP-VM50>:81/` |
 
-Fluxo de Autenticação:
+> Com domínios configurados no Traefik: `https://siia.exemplo.br/`
 
-No cabeçalho, o botão "Entrar" deve redirecionar para /login.
+### Credenciais iniciais
 
-Após o login (via LDAP), o usuário deve ser redirecionado para a Página de Aplicativos (Dashboard).
+- **Usuário**: `admin`
+- **Senha**: `admin123`
 
-Página de Aplicativos (Autenticada):
+**Altere a senha no primeiro acesso.**
 
-Esta página não precisa seguir o DSGov padrão, mas deve usar a identidade visual do app Reabilita como base do sistema visual interno: sidebar lateral, hierarquia clara, paleta azul e mesma lógica de navegação usada nos módulos autenticados.
+## Serviços
 
-Deve exibir cards para os aplicativos: Reabilita, SIAGG, CMS e os módulos legados do SIIA.
+### siia-backend
+Django 6.0 + DRF + PostgreSQL. Gerencia a API REST, autenticação e admin.
 
-Instruções de Geração:
+### siia-frontend
+React 18 + Vite + nginx. SPA que consome a API do backend via proxy reverso no nginx.
 
-Gere o modelo Django (models.py) para o CMS.
+### siia-cadfuncional-frontend (opcional)
+Módulo funcional independente. Ative com `--profile cadfuncional` no compose.
 
-Gere o componente React principal da Landing Page usando Tailwind CSS (ou a biblioteca DSGov, se preferir) simulando o consumo da API.
+## Documentação detalhada
 
-Certifique-se de que o layout do Dashboard (pós-login) seja diferente do layout público.
+Consulte [`siia-backend/docs/`](siia-backend/docs/):
 
-Banco de dados:
-localhost
-DB_NAME: siia
-DB_USER: SIIA_DEV
-DB_PASSWORD: highlighter
-
-Testes Backend (Linux, sem permissao CREATEDB no PostgreSQL):
-
-No ambiente atual, o usuario SIIA_DEV pode criar tabelas no schema public, mas nao pode criar um novo banco (ex.: test_siia).
-Para rodar testes automatizados sem depender de CREATEDB, use o settings de teste com SQLite em memoria.
-
-Comando direto:
-python manage.py test --settings=core.settings_test -v 2
-
-Script utilitario Linux:
-cd siia-backend
-chmod +x ./run-tests.sh
-./run-tests.sh
-
-Linux (modulo especifico):
-./run-tests.sh apps.usuarios.tests
-
-Riscos e observações:
-
-O Django ainda alerta que reabilita e siagg têm mudanças sem migration (não bloqueia o CMS e login, mas é pendência técnica para essas apps).
-Para homologação, basta setar USE_LDAP_AUTH=true e preencher LDAP_SERVER_URI e LDAP_BIND_DN_TEMPLATE em ambiente.
-
-Observação importante:
-
-Na sua versão instalada de @govbr-ds/core, não existem dist/fonts e dist/webfonts; por isso a Rawline não veio pronta do pacote.
-O pipeline local já está preparado. Quando você tiver os binários Rawline, basta colocar em fonts com os nomes esperados no rawline-local.css
-
-Fundamentos visuais do portal:
-
-Os fundamentos visuais devem sustentar uma linguagem única em todo o design system. A base é a identidade do Reabilita, com variações controladas para módulos internos e públicos. Isso inclui:
-
-- cores em paleta azul para interface interna, com contraste forte e estados sem ambiguidade;
-- tipografia objetiva, legível e consistente entre títulos, textos e metadados;
-- iconografia funcional, aplicada apenas quando agrega leitura e orientação;
-- espaçamento e grid regulares, mantendo ritmo visual previsível;
-- movimentos sutis, sem excesso de animação;
-- superfícies e separadores usados para organizar informação, não para decorar.
-
-Detalhes importantes do roteiro DSGov:
-
-Acessibilidade: o elemento menu-scrim é o fundo escuro exibido ao abrir o menu. Ele deve permanecer ativo para reforcar o comportamento modal e manter o foco de interacao do usuario.
-
-Nextcloud: para links de diretorios Nextcloud cadastrados no CMS, configure abrir_em_nova_aba=True. Assim, o frontend renderiza link externo e abre fora da SPA em nova aba.
-
-Icones: use classes da biblioteca FontAwesome 5 Free. No banco, salve apenas o nome da classe, por exemplo: fas fa-folder-open.
-
-baseado em E:\WIKI\1. Projetos\110 SIIA_2.0\SIIA2.0\react-dsgov\src\components\Breadcrumb aplique o Breadcrumb em E:\WIKI\1. Projetos\110 SIIA_2.0\SIIA2.0\siia-frontend\src\layouts\PublicLayout.tsx
+- `QUICKSTART.md` — primeiros passos
+- `DEPLOYMENT_PORTAINER.md` — passo a passo completo
+- `TECHNICAL_CHECKLIST.md` — validação pré-produção
+- `CADDYFILE_INTEGRATION.md` — integração com Caddy (legado)
+- `GUIA_ARQUIVOS.md` — estrutura do projeto
+# portal-aman
