@@ -30,11 +30,14 @@ coverage/
 # Local restore and temp folders
 .restore-points/
 
+# Python virtual environment
+**/.venv/
+
 # Runtime uploads
-siia-backend/media/
+portal-backend/media/
 
 # Ignore design-system sandbox not part of SIIA app delivery
 react-dsgov/
 
-# Ignore legacy SIIA source tree
+# Ignore legacy PHP source tree
 siia/

@@ -1,15 +1,15 @@
 services:
   # ── Backend Django + DRF ──────────────────────────────────────────────────
-  siia-backend:
+  portal-backend:
     build:
-      context: ./siia-backend
+      context: ./portal-backend
       dockerfile: Dockerfile
-    container_name: siia-backend
+    container_name: portal-backend
     restart: unless-stopped
     environment:
       DEBUG: ${DEBUG:-False}
       SECRET_KEY: ${SECRET_KEY}
-      SIIA_ENV: ${SIIA_ENV:-prod}
+      PORTAL_ENV: ${PORTAL_ENV:-prod}
 
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -25,11 +25,11 @@ services:
       CMS_ALLOWED_EXTERNAL_HOSTS: ${CMS_ALLOWED_EXTERNAL_HOSTS:-}
 
     volumes:
-      - siia_media:/app/media
-      - siia_static:/app/staticfiles
+      - portal_media:/app/media
+      - portal_static:/app/staticfiles
 
     networks:
-      - siia_net
+      - portal_net
 
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/admin/login/"]
@@ -42,19 +42,19 @@ services:
       - "traefik.enable=false"
 
   # ── Frontend React + Vite (nginx) ─────────────────────────────────────────
-  siia-frontend:
+  portal-frontend:
     build:
-      context: ./siia-frontend
+      context: ./portal-frontend
       dockerfile: Dockerfile
-    container_name: siia-frontend
+    container_name: portal-frontend
     restart: unless-stopped
     depends_on:
-      siia-backend:
+      portal-backend:
         condition: service_healthy
     ports:
-      - "${SIIA_FRONTEND_PORT:-80}:80"
+      - "${PORTAL_FRONTEND_PORT:-80}:80"
     networks:
-      - siia_net
+      - portal_net
       - traefik
 
     healthcheck:
@@ -66,27 +66,27 @@ services:
 
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.siia.rule=Host(`${SIIA_HOST}`)"
-      - "traefik.http.routers.siia.entrypoints=websecure"
-      - "traefik.http.routers.siia.tls.certresolver=letsencrypt"
-      - "traefik.http.services.siia.loadbalancer.server.port=80"
+      - "traefik.http.routers.portal.rule=Host(`${PORTAL_HOST}`)"
+      - "traefik.http.routers.portal.entrypoints=websecure"
+      - "traefik.http.routers.portal.tls.certresolver=letsencrypt"
+      - "traefik.http.services.portal.loadbalancer.server.port=80"
 
   # ── CadFuncional Frontend (opcional) ──────────────────────────────────────
-  siia-cadfuncional-frontend:
+  portal-cadfuncional-frontend:
     build:
-      context: ./siia-frontend/src/modules/cadfuncional
+      context: ./portal-frontend/src/modules/cadfuncional
       dockerfile: Dockerfile
-    container_name: siia-cadfuncional-frontend
+    container_name: portal-cadfuncional-frontend
     restart: unless-stopped
     profiles:
       - cadfuncional
     depends_on:
-      siia-backend:
+      portal-backend:
         condition: service_healthy
     ports:
       - "${CADFUNCIONAL_PORT:-81}:80"
     networks:
-      - siia_net
+      - portal_net
       - traefik
 
     healthcheck:
@@ -104,15 +104,15 @@ services:
       - "traefik.http.services.cadfuncional.loadbalancer.server.port=80"
 
 volumes:
-  siia_media:
+  portal_media:
     driver: local
-  siia_static:
+  portal_static:
     driver: local
 
 networks:
-  siia_net:
+  portal_net:
     driver: bridge
-    name: siia_net
+    name: portal_net
   traefik:
     name: traefik
     external: true

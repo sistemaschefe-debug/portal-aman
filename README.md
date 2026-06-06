@@ -1,6 +1,6 @@
-# SIIA 2.0
+# Portal AMAN
 
-Sistema Integrado de Informações do Aman.
+Portal corporativo do Exército Brasileiro.
 
 ## Arquitetura
 
@@ -8,13 +8,13 @@ Sistema Integrado de Informações do Aman.
 ┌─────────────┐    ┌──────────────────────────────────────┐
 │   Traefik   │    │            VM50 (Apps)                │
 │   (VM40)    │───▶│                                      │
-│  proxy +    │    │  siia-frontend (nginx)   :80         │
-│   SSL       │    │    └─ /api/* ──▶ siia-backend :8000  │
-│             │    │    └─ /admin/*──▶ siia-backend :8000  │
-│             │    │    └─ /static/*─▶ siia-backend :8000  │
-│             │    │    └─ /media/*──▶ siia-backend :8000  │
+│  proxy +    │    │  portal-frontend (nginx)   :80       │
+│   SSL       │    │    └─ /api/* ──▶ portal-backend :8000│
+│             │    │    └─ /admin/*──▶ portal-backend :8000│
+│             │    │    └─ /static/*─▶ portal-backend :8000│
+│             │    │    └─ /media/*──▶ portal-backend :8000│
 │             │    │                                      │
-│             │    │  siia-cadfuncional-frontend :81      │
+│             │    │  portal-cadfuncional-frontend :81    │
 │             │    └──────────────────────────────────────┘
 │             │                   │
 │             │    ┌──────────────▼───────────────────────┐
@@ -43,13 +43,13 @@ Use o arquivo `stack.env.example` como referência para preencher as variáveis 
 | `POSTGRES_USER` | Usuário do banco | `siia` |
 | `POSTGRES_PASSWORD` | Senha do banco | — |
 | `SECRET_KEY` | Chave secreta Django | gere com `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"` |
-| `SIIA_FRONTEND_PORT` | Porta do frontend (IP direto) | `80` |
-| `SIIA_HOST` | Domínio (futuro, para Traefik) | `siia.exemplo.br` |
+| `PORTAL_FRONTEND_PORT` | Porta do frontend (IP direto) | `80` |
+| `PORTAL_HOST` | Domínio (futuro, para Traefik) | `portal.exemplo.br` |
 
 ### 2. Criar a stack
 
 1. Acesse o Portainer → **Stacks** → **Add Stack**
-2. Nome: `siia2.0`
+2. Nome: `portal-aman`
 3. Escolha **Git** (URL do repositório) ou cole o `docker-compose.yml` no **Web Editor**
 4. Em **Environment variables**, adicione os valores do passo anterior
 5. Clique em **Deploy the stack**
@@ -63,7 +63,7 @@ Use o arquivo `stack.env.example` como referência para preencher as variáveis 
 | API | `http://<IP-VM50>/api/` |
 | CadFuncional | `http://<IP-VM50>:81/` |
 
-> Com domínios configurados no Traefik: `https://siia.exemplo.br/`
+> Com domínios configurados no Traefik: `https://portal.exemplo.br/`
 
 ### Credenciais iniciais
 
@@ -74,22 +74,21 @@ Use o arquivo `stack.env.example` como referência para preencher as variáveis 
 
 ## Serviços
 
-### siia-backend
+### portal-backend
 Django 6.0 + DRF + PostgreSQL. Gerencia a API REST, autenticação e admin.
 
-### siia-frontend
+### portal-frontend
 React 18 + Vite + nginx. SPA que consome a API do backend via proxy reverso no nginx.
 
-### siia-cadfuncional-frontend (opcional)
+### portal-cadfuncional-frontend (opcional)
 Módulo funcional independente. Ative com `--profile cadfuncional` no compose.
 
 ## Documentação detalhada
 
-Consulte [`siia-backend/docs/`](siia-backend/docs/):
+Consulte [`portal-backend/docs/`](portal-backend/docs/):
 
 - `QUICKSTART.md` — primeiros passos
 - `DEPLOYMENT_PORTAINER.md` — passo a passo completo
 - `TECHNICAL_CHECKLIST.md` — validação pré-produção
 - `CADDYFILE_INTEGRATION.md` — integração com Caddy (legado)
 - `GUIA_ARQUIVOS.md` — estrutura do projeto
-# portal-aman

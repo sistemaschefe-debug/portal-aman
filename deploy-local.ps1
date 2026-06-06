@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Script para facilitar deploy local do SIIA2.0 em Docker Compose
+    Script para facilitar deploy local do Portal AMAN em Docker Compose
     
 .DESCRIPTION
     Prepara ambiente, valida configurações e inicia containers
@@ -60,7 +60,7 @@ function Write-Info {
 # ═════════════════════════════════════════════════════════════════════════════
 
 function Invoke-Setup {
-    Write-Header "SETUP: Preparando ambiente SIIA2.0"
+    Write-Header "SETUP: Preparando ambiente Portal AMAN"
     
     # Verificar se arquivo .env.local existe
     if (-not (Test-Path $EnvFile)) {
@@ -72,7 +72,7 @@ function Invoke-Setup {
             Write-Success ".env.local criado de .env.local.example"
             Write-Info "⚠️  EDITE $EnvFile com suas credenciais reais antes de começar!"
             Write-Info "    Variáveis essenciais:"
-            Write-Info "    - SIIA_HOST: IP do servidor (ex: 192.168.3.60)"
+            Write-Info "    - PORTAL_HOST: IP do servidor (ex: 192.168.3.60)"
             Write-Info "    - POSTGRES_HOST: host do PostgreSQL"
             Write-Info "    - POSTGRES_PASSWORD: senha do banco"
             Write-Info "    - SECRET_KEY: gere com Python"
@@ -121,7 +121,7 @@ function Invoke-Setup {
 # ═════════════════════════════════════════════════════════════════════════════
 
 function Invoke-Start {
-    Write-Header "START: Iniciando containers SIIA2.0"
+    Write-Header "START: Iniciando containers Portal AMAN"
     
     if (-not (Test-Path $EnvFile)) {
         Write-Error-Custom "Arquivo $EnvFile não encontrado!"
@@ -168,12 +168,12 @@ function Invoke-Stop {
 # ═════════════════════════════════════════════════════════════════════════════
 
 function Invoke-Logs {
-    Write-Header "LOGS: Backend SIIA2.0"
+    Write-Header "LOGS: Backend Portal AMAN"
     
     Write-Info "Exibindo logs em tempo real (Ctrl+C para sair)..."
     Write-Host ""
     
-    docker logs -f siia-backend
+    docker logs -f portal-backend
 }
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -192,7 +192,7 @@ function Invoke-Validate {
     
     # Verificar backend
     try {
-        $response = docker exec siia-backend curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/admin/login/
+        $response = docker exec portal-backend curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/admin/login/
         if ($response -eq "200" -or $response -eq "301") {
             Write-Success "Backend respondendo (HTTP $response)"
         } else {
@@ -204,7 +204,7 @@ function Invoke-Validate {
     
     # Verificar frontend
     try {
-        $response = docker exec siia-frontend curl -s -o /dev/null -w "%{http_code}" http://localhost:80/
+        $response = docker exec portal-frontend curl -s -o /dev/null -w "%{http_code}" http://localhost:80/
         if ($response -eq "200" -or $response -eq "301") {
             Write-Success "Frontend respondendo (HTTP $response)"
         } else {
@@ -218,7 +218,7 @@ function Invoke-Validate {
     Write-Host ""
     Write-Info "Testando conexão PostgreSQL..."
     try {
-        docker exec siia-backend python manage.py dbshell -c "SELECT 1" | Out-Null
+        docker exec portal-backend python manage.py dbshell -c "SELECT 1" | Out-Null
         Write-Success "Conexão PostgreSQL OK"
     } catch {
         Write-Error-Custom "Erro ao conectar ao PostgreSQL (verifique credenciais)"
@@ -261,7 +261,7 @@ function Invoke-Clean {
 # ═════════════════════════════════════════════════════════════════════════════
 
 Write-Host ""
-Write-Host "🐳 SIIA 2.0 - Deploy Local Script" -ForegroundColor Magenta
+Write-Host "🐳 Portal AMAN - Deploy Local Script" -ForegroundColor Magenta
 Write-Host "   Portainer + Caddy compatible" -ForegroundColor Magenta
 Write-Host ""
 
