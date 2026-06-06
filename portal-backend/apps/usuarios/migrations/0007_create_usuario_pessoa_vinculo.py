@@ -3,6 +3,7 @@ from django.db import migrations
 
 CREATE_SQL = """
 CREATE SCHEMA IF NOT EXISTS principal;
+CREATE SCHEMA IF NOT EXISTS pessoal;
 
 CREATE TABLE IF NOT EXISTS principal.usuario_pessoa_vinculo (
     id bigserial PRIMARY KEY,
@@ -13,11 +14,7 @@ CREATE TABLE IF NOT EXISTS principal.usuario_pessoa_vinculo (
     ativo boolean NOT NULL DEFAULT true,
     criado_em timestamptz NOT NULL DEFAULT now(),
     atualizado_em timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT ux_usuario_pessoa_vinculo_usuario_id UNIQUE (usuario_id),
-    CONSTRAINT fk_usuario_pessoa_vinculo_usuario
-        FOREIGN KEY (usuario_id) REFERENCES principal.usuarios_usuario(id),
-    CONSTRAINT fk_usuario_pessoa_vinculo_pessoa
-        FOREIGN KEY (cod_pessoa) REFERENCES pessoal.pessoa(cod_pessoa)
+    CONSTRAINT ux_usuario_pessoa_vinculo_usuario_id UNIQUE (usuario_id)
 );
 
 CREATE INDEX IF NOT EXISTS ix_usuario_pessoa_vinculo_cod_pessoa_ativo

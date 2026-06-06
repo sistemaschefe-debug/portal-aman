@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: portal-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: siia
+      POSTGRES_USER: siia
+      POSTGRES_PASSWORD: highlighter
+    ports:
+      - "5432:5432"
+    volumes:
+      - portal_postgres_data:/var/lib/postgresql/data
+    networks:
+      - portal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siia -d siia"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  portal-backend:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+    networks:
+      - portal_net
+    ports:
+      - "8000:8000"
+
+  portal-frontend:
+    ports:
+      - "8080:80"
+    networks:
+      - portal_net
+
+volumes:
+  portal_postgres_data:
+    driver: local
+
+networks:
+  traefik:
+    external: false
